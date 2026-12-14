@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Glow Studio • Makeup Salon</title>
+  </head>
+  <body>
+    <main>
+      <canvas
+        width="1586"
+        height="992"
+        aria-label="Apply makeup by dragging over the face"
+      ></canvas>
+      <div id="cursor"></div>
+      <button id="logo" data-do="menu">Glow Studio</button>
+      <button id="mode" class="shell" data-do="menu"></button>
+      <header></header>
+      <nav class="shell"></nav>
+      <aside class="shell"></aside>
+      <footer class="shell"></footer>
+      <button id="finish" class="pink" data-do="finish">✦ Finish Look ✦</button>
+      <button id="brief" class="shell" data-do="brief" hidden></button>
+      <output hidden></output>
+    </main>
+    <dialog class="shell"></dialog>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
