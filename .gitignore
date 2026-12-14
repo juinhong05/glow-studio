@@ -3,3 +3,4 @@ dist/
 *.zip
 *.tar.gz
 .env*
+.vercel
