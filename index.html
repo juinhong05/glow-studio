@@ -3,13 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" as="image" href="/kit.webp" />
     <title>Glow Studio • Makeup Salon</title>
   </head>
   <body>
-    <main>
+    <main inert>
+      <div id="loading">Glow Studio</div>
       <canvas
         width="1586"
-        height="992"
+        height="1190"
         aria-label="Apply makeup by dragging over the face"
       ></canvas>
       <div id="cursor"></div>

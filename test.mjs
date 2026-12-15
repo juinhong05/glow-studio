@@ -28,17 +28,48 @@ try {
       path: process.env.QA_DIR + "/phone.jpg",
     });
   await page.touchscreen.tap(180, 342);
+  assert.equal(await page.locator('[aria-label="Size"]').count(), 0);
+  await page.locator('[data-do="color-9"]').tap();
   await page.waitForFunction(
     () => JSON.parse(localStorage.glowStudio || "{}").actions?.length === 1,
   );
+  await click("Eraser");
+  await click("Undo");
   await click("Undo");
   await click("menu");
   await click("mode-2");
   await click("close");
   await click("menu");
   await click("mode-1");
+  for (const key of ["Lipstick", "Shadow", "Blush"]) {
+    await click("goal-" + key);
+    await click("brief");
+  }
   await click("close");
+  await click("finish");
+  assert.match(await page.locator("dialog").innerText(), /100% match/);
+  await click("close");
+  await click("Reset");
+  await click("yes");
+
+  await page.reload();
+  await page.waitForSelector("nav button");
+
   await page.setViewportSize({ width: 1280, height: 800 });
+  await click("cat-Hair");
+  await click("style-1");
+  await page.waitForFunction(() =>
+    document
+      .querySelector("main")
+      .style.getPropertyValue("--scene")
+      .includes("bun.webp"),
+  );
+  await page.evaluate(() =>
+    Promise.all([...document.images].map((i) => i.decode())),
+  );
+  if (process.env.QA_DIR)
+    await page.screenshot({ path: process.env.QA_DIR + "/bun.jpg" });
+  await click("Undo");
   await click("menu");
   await click("mode-3");
   const apply = async (name, x, y, end) => {
@@ -46,12 +77,12 @@ try {
     const r = await page.locator("canvas").boundingBox();
     await page.mouse.move(
       r.x + (x * r.width) / 1586,
-      r.y + (y * r.height) / 992,
+      r.y + ((y + 166) * r.height) / 1190,
     );
     await page.mouse.down();
     await page.mouse.move(
       r.x + (end * r.width) / 1586,
-      r.y + (y * r.height) / 992,
+      r.y + ((y + 166) * r.height) / 1190,
       { steps: 16 },
     );
     await page.mouse.up();
@@ -77,9 +108,12 @@ try {
   await page.waitForSelector("nav button");
   assert.equal(
     await page.evaluate(() => JSON.parse(localStorage.glowStudio).coins),
-    650,
+    750,
   );
+  await page.setViewportSize({ width: 390, height: 844 });
   await click("cat-Hair");
+  if (process.env.QA_DIR)
+    await page.screenshot({ path: process.env.QA_DIR + "/curls.jpg" });
   await click("style-1");
   await click("cat-Extras");
   await click("style-1");

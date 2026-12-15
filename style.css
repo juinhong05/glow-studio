@@ -24,13 +24,13 @@ main {
   position: relative;
   height: 100dvh;
   overflow: hidden;
-  background: center/cover url("/mia.png");
+  background: #e9adbd;
 }
 canvas {
   position: absolute;
-  width: max(100vw, 159.88dvh);
-  height: 100%;
-  left: 50%;
+  width: 133.28dvh;
+  height: 100dvh;
+  left: 46%;
   transform: translateX(-50%);
   touch-action: none;
   cursor: crosshair;
@@ -147,7 +147,7 @@ i {
   display: inline-block;
   aspect-ratio: 1;
   width: 1.9em;
-  background-image: url("/kit.png");
+  background-image: url("/kit.webp");
   background-size: 400% 400%;
   filter: drop-shadow(0 3px 2px #882e3733);
   pointer-events: none;
@@ -290,7 +290,7 @@ section .chosen span {
   place-items: center;
   border-radius: 0;
   background: var(--color);
-  mask: url("/kit.png") 0% 100%/400% 400%;
+  mask: url("/kit.webp") 0% 100%/400% 400%;
   aspect-ratio: auto;
   box-shadow: none;
 }
@@ -459,10 +459,6 @@ em {
   border-radius: 50%;
 }
 @media (max-aspect-ratio: 13/10) and (min-aspect-ratio: 1/1) {
-  canvas {
-    left: 44%;
-    width: 140dvh;
-  }
   aside {
     right: 0.5vw;
   }
@@ -475,10 +471,10 @@ em {
     font-size: min(3.5vw, 1.95dvh);
   }
   canvas {
-    width: 110dvh;
-    height: 69dvh;
-    left: 53%;
-    top: 4dvh;
+    width: min(64dvh, 146vw);
+    height: 48dvh;
+    left: 52%;
+    top: 7dvh;
   }
   #logo {
     font-size: 1.76rem;
@@ -666,19 +662,6 @@ input::-webkit-slider-thumb {
   box-shadow: 0 1px 4px #a91c59;
   border-radius: 50%;
 }
-@media (min-aspect-ratio: 17/10) {
-  canvas {
-    width: 100%;
-    height: auto;
-    top: 50%;
-    transform: translate(-50%, -43%);
-  }
-}
-@media (min-aspect-ratio: 2/1) {
-  canvas {
-    height: 126dvh;
-  }
-}
 @media (max-aspect-ratio: 1/1) {
   .lips span {
     height: 3.08rem;
@@ -703,5 +686,71 @@ input::-webkit-slider-thumb {
   }
   .choices button {
     min-width: 0;
+  }
+}
+
+main::after {
+  content: "";
+  position: absolute;
+  inset: -25px;
+  background: var(--scene) center/cover;
+  filter: blur(16px);
+  z-index: 0;
+}
+canvas {
+  z-index: 1;
+  mask-image: linear-gradient(to right, transparent, black 8% 92%, transparent);
+}
+#loading {
+  background: #f6cad5;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 700 4rem "Dancing Script";
+  z-index: 8;
+}
+@media (min-aspect-ratio: 1001/1000) {
+  #mode {
+    left: 11%;
+    top: 14%;
+    font-size: 0.94rem;
+    translate: 0;
+  }
+  #brief {
+    left: 11%;
+    top: 21%;
+    font-size: 0.76rem;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  main::after {
+    inset: 7dvh 0 45dvh;
+    filter: none;
+  }
+  canvas {
+    mask: none;
+  }
+  canvas[data-cut="1"] {
+    left: 61%;
+  }
+  canvas[data-cut="0"] {
+    left: 56%;
+  }
+  #brief {
+    left: auto;
+    right: 2%;
+    top: 49%;
+    font-size: 0.8rem;
+  }
+  label:only-of-type {
+    align-self: center;
+    height: 100%;
+    font-size: 0.95rem;
+  }
+}
+@media (max-width: 767px), (pointer: coarse) and (max-height: 540px) {
+  canvas {
+    cursor: default;
+    touch-action: auto;
   }
 }

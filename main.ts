@@ -20,6 +20,8 @@ import {
   type Stroke,
   type Point,
   portraits,
+  portrait,
+  offsets,
   surface,
   layers,
   coverage,
@@ -140,7 +142,7 @@ function persist() {
 let cat: Category = "Lips",
   p = "Lipstick",
   intensity = 80,
-  size = 75,
+  size = 40,
   erase = false,
   before = false,
   redo: Stroke[] = [],
@@ -177,7 +179,18 @@ function toast(t: string) {
   clearTimeout(timeout);
   timeout = window.setTimeout(() => ($("output").hidden = true), 2450);
 }
+const phone = matchMedia(
+  "(max-width: 767px), (pointer: coarse) and (max-height: 540px)",
+);
+phone.onchange = () => {
+  erase = false;
+  ui();
+  draw();
+};
 function draw(blink = false) {
+  board.dataset.cut = String(save.model + (before ? 0 : style("Style") * 2));
+  const image = portrait(save.model + (before ? 0 : style("Style") * 2));
+  $("main").style.setProperty("--scene", "url(" + image.src + ")");
   if (before) render(c, save.model, []);
   else render(c, save.model, save.actions, cache, live, blink);
 }
@@ -218,6 +231,12 @@ function ui() {
   $("nav").innerHTML = Object.keys(groups)
     .map((g, i) => button("cat-" + g, pic(i) + g, cat === g ? "active" : ""))
     .join("");
+  board.ariaLabel = phone.matches ? "Makeup preview" : "Drag to apply makeup";
+  const applied = save.actions.findLast((a) => a.product === p);
+  if (phone.matches && applied?.replace && !applied.erase && colors[p]) {
+    selected[p] = colors[p].indexOf(applied.color.slice(1));
+    intensity = Math.round(applied.power * 100);
+  }
   const tabs = groups[cat]
     .map((t) =>
       button(
@@ -232,15 +251,17 @@ function ui() {
     cat === "Lips"
       ? names[shade()]
       : list?.length === 1
-        ? p === "Cleanse"
-          ? "Sweep over the face"
-          : "Massage into skin"
+        ? phone.matches
+          ? "Tap to apply"
+          : p === "Cleanse"
+            ? "Sweep over the face"
+            : "Massage into skin"
         : p + " " + (shade() + 1);
   $("aside").innerHTML =
     `<h1>${cat}</h1><div class="tabs">${tabs}</div>` +
     (list
-      ? `<section class="${cat === "Lips" ? "lips" : ""}">${list.map((v, i) => button("color-" + i, '<span style="--color:#' + v + '">' + (cat === "Lips" ? pic(12) : "") + "</span>", shade() === i ? "chosen" : "", cat === "Lips" ? names[i] : p + " " + (i + 1))).join("")}</section><b>${label}</b>` +
-        ["Intensity", "Size"]
+      ? `<section class="${cat === "Lips" ? "lips" : ""}">${list.map((v, i) => button("color-" + i, '<span style="--color:#' + v + '">' + (cat === "Lips" ? pic(12) : "") + "</span>", shade() === i && (!phone.matches || (applied && !applied.erase)) ? "chosen" : "", cat === "Lips" ? names[i] : p + " " + (i + 1))).join("")}</section><b>${label}</b>` +
+        (phone.matches ? ["Intensity"] : ["Intensity", "Size"])
           .map(
             (t, i) =>
               `<label>${t}<input type="range" aria-label="${t}" style="background-size:${i ? size : intensity}% 100%" min="5" max="100" value="${i ? size : intensity}"><small>${i ? size : intensity}%</small></label>`,
@@ -252,7 +273,7 @@ function ui() {
             button(
               "style-" + i,
               (p === "Style"
-                ? '<img src="' + portraits[save.model + i * 2].src + '">'
+                ? '<img src="' + portrait(save.model + i * 2).src + '">'
                 : i
                   ? pic(i === 1 ? 5 : 15)
                   : "") +
@@ -270,7 +291,7 @@ function ui() {
       const t = ["Undo", "Redo", "Eraser", "Reset", "Compare"][i];
       return button(
         t,
-        icon(k) + t,
+        icon(k) + (phone.matches && i === 2 ? "Remove" : t),
         (i === 2 && erase) || (i === 4 && before) ? "active" : "",
       );
     })
@@ -278,11 +299,38 @@ function ui() {
   $("#brief").hidden = !save.mode;
   $("#brief").textContent = "✦ " + jobs[save.job][0] + " • View goal";
 }
+function fullShade(remove = false): Stroke {
+  return {
+    product: p,
+    color: "#" + colors[p][shade()],
+    power: intensity / 100,
+    replace: true,
+    erase: remove,
+    r: 850,
+    points: [[750, 355]],
+  };
+}
+function selectShade() {
+  if (phone.matches) add(fullShade());
+  else choose(p);
+}
+document.onchange = (e) => {
+  if (
+    phone.matches &&
+    (e.target as HTMLInputElement).type === "range" &&
+    colors[p]
+  )
+    add(fullShade());
+};
 document.oninput = (e) => {
   const el = e.target as HTMLInputElement;
   if (el.type !== "range") return;
   if (el.ariaLabel === "Size") size = +el.value;
   else intensity = +el.value;
+  if (phone.matches && colors[p]) {
+    before = false;
+    render(c, save.model, [...save.actions, fullShade()]);
+  }
   el.style.backgroundSize = el.value + "% 100%";
   el.nextElementSibling!.textContent = el.value + "%";
 };
@@ -315,7 +363,7 @@ function menu() {
             .map((t, i) =>
               button(
                 "model-" + i,
-                '<img src="' + portraits[i].src + '">' + t,
+                '<img src="' + portrait(i).src + '">' + t,
                 save.model === i ? "active" : "",
               ),
             )
@@ -329,8 +377,12 @@ const requests = () =>
     product,
     index: Number(jobs[save.job][i + 1]),
   }));
-function brief() {
-  const preview = surface(1586, 992);
+async function brief() {
+  if (save.mode === 2)
+    await portrait(save.model)
+      .decode()
+      .catch(() => {});
+  const preview = surface(1586, 1190);
   const goal = requests().map(({ product, index }) => ({
     product,
     color: "#" + colors[product][index],
@@ -367,7 +419,10 @@ function brief() {
       button("close", "Start styling", "pink"),
   );
 }
-function finish() {
+async function finish() {
+  await portrait(save.model + style("Style") * 2)
+    .decode()
+    .catch(() => {});
   before = false;
   draw();
   ui();
@@ -401,7 +456,7 @@ function finish() {
   modal(
     save.mode ? score + "% match" + prize : "Your look",
     '<div class="results"><figure><img src="' +
-      portraits[save.model].src +
+      portrait(save.model).src +
       '">Before</figure><figure><img src="' +
       board.toDataURL("image/jpeg", 0.94) +
       '">After</figure></div>' +
@@ -535,7 +590,10 @@ document.onclick = (e) => {
     case "help":
       modal(
         "How to play",
-        "<p>Choose a product and shade. Drag over the face to apply it. Repeat for more color. Eraser removes only the current product.</p><p>Tap Compare to switch between the original and your look. Use Hair and Extras for finishing touches.</p><p>Open the mode menu to meet clients, match a reference or build your career.</p>" +
+        (phone.matches
+          ? "<p>Tap a shade to apply it. Adjust intensity or tap Remove to clear that product.</p>"
+          : "<p>Choose a product and shade. Drag over the face to apply it. Repeat for more color. Eraser removes only the current product.</p>") +
+          "<p>Tap Compare to switch between the original and your look. Use Hair and Extras for finishing touches.</p><p>Open the mode menu to meet clients, match a reference or build your career.</p>" +
           button("close", "Let’s play", "pink"),
       );
       break;
@@ -564,7 +622,8 @@ document.onclick = (e) => {
     case "goal":
       cat = v === "Lipstick" ? "Lips" : v === "Shadow" ? "Eyes" : "Face";
       selected[v] = requests().find((r) => r.product === v)!.index;
-      choose(v);
+      p = v;
+      selectShade();
       break;
     case "cat":
       cat = v as Category;
@@ -572,11 +631,14 @@ document.onclick = (e) => {
       break;
     case "tool":
       if (premium(v)) shop();
-      else choose(v);
+      else if (phone.matches && colors[v]?.length === 1) {
+        p = v;
+        selectShade();
+      } else choose(v);
       break;
     case "color":
       selected[p] = i;
-      choose(p);
+      selectShade();
       break;
     case "style":
       if (premium(options()[i])) shop();
@@ -608,6 +670,10 @@ document.onclick = (e) => {
       break;
     case "Eraser":
       if (colors[p]) {
+        if (phone.matches) {
+          add(fullShade(true));
+          break;
+        }
         erase = !erase;
         before = false;
         draw();
@@ -632,14 +698,15 @@ function point(e: PointerEvent): Point {
   const rect = board.getBoundingClientRect();
   return [
     Math.round(((e.clientX - rect.left) * 1586) / rect.width),
-    Math.round(((e.clientY - rect.top) * 992) / rect.height),
+    Math.round(((e.clientY - rect.top) * 1190) / rect.height) -
+      offsets[save.model + style("Style") * 2],
   ];
 }
 const radius = () =>
   Math.round(9 + size * (cat === "Skin" ? 1.45 : cat === "Face" ? 0.96 : 0.58));
 let pointer = -1;
 board.onpointerdown = (e) => {
-  if (live || !colors[p] || e.button !== 0) return;
+  if (phone.matches || live || !colors[p] || e.button !== 0) return;
   before = false;
   pointer = e.pointerId;
   board.setPointerCapture(pointer);
@@ -658,7 +725,9 @@ board.onpointermove = (e) => {
     d = (radius() * board.clientWidth) / 793;
   cursor.style.cssText =
     "display:" +
-    (colors[p] && e.pointerType !== "touch" ? "block" : "none") +
+    (!phone.matches && colors[p] && e.pointerType !== "touch"
+      ? "block"
+      : "none") +
     ";left:" +
     e.clientX +
     "px;top:" +
@@ -681,7 +750,16 @@ board.onlostpointercapture = (e) => {
   ding(450);
 };
 async function boot() {
-  await Promise.all(portraits.map((im) => im.decode()));
+  for (const im of portraits) {
+    im.onload = () => draw();
+    im.onerror = () => toast("Artwork unavailable. Please reload.");
+  }
+  const first = portrait(save.model + style("Style") * 2);
+  if (style("Style")) portrait(save.model);
+  portrait(4);
+  await first.decode().catch(() => {});
+  $("#loading").remove();
+  $("main").inert = false;
   ui();
   draw();
   setInterval(() => {

@@ -6,6 +6,7 @@ export type Stroke = {
   power: number;
   points: Point[];
   erase?: boolean;
+  replace?: boolean;
   style?: number;
 };
 export function surface(w = 540, h = 560) {
@@ -14,11 +15,17 @@ export function surface(w = 540, h = 560) {
   a.height = h;
   return a.getContext("2d")!;
 }
+export const offsets = [166, 197, 192, 165];
 export const portraits = ["mia", "zoe", "bun", "bob", "kit"].map((name) => {
   const im = new Image();
-  im.src = "./" + name + ".png";
+  im.dataset.url = "./" + name + ".webp";
   return im;
 });
+export function portrait(i: number) {
+  const im = portraits[i];
+  if (!im.src) im.src = im.dataset.url!;
+  return im;
+}
 const X = 480,
   Y = 100;
 const tools: Record<string, [number, GlobalCompositeOperation, number]> = {
@@ -166,6 +173,8 @@ export function layers(actions: Stroke[], z: number) {
   const result = new Map<string, CanvasRenderingContext2D>();
   for (const a of actions) {
     if (a.style != null) continue;
+    if (a.replace) result.delete(a.product);
+    if (a.replace && a.erase) continue;
     let layer = result.get(a.product);
     if (!layer) {
       layer = surface();
@@ -215,7 +224,12 @@ export function render(
 ) {
   const style = (p: string) =>
     actions.findLast((a) => a.product === p)?.style || 0;
-  c.drawImage(portraits[z + style("Style") * 2], 0, 0, 1586, 992);
+  const index = z + style("Style") * 2;
+  const image = portrait(index);
+  if (!image.naturalWidth) return;
+  c.drawImage(image, 0, 0, 1586, 1190);
+  c.save();
+  c.translate(0, offsets[index]);
   for (const [p, [alpha, blend]] of Object.entries(tools)) {
     let source = cache.get(p);
     if (live?.product === p) {
@@ -244,13 +258,13 @@ export function render(
     c.restore();
   }
   const pin = style("Clips");
-  if (pin)
+  if (pin && portrait(4).naturalWidth)
     c.drawImage(
       portraits[4],
-      pin === 1 ? 314 : 941,
-      pin === 1 ? 314 : 941,
-      313,
-      313,
+      pin === 1 ? 160 : 480,
+      pin === 1 ? 160 : 480,
+      160,
+      160,
       485,
       150,
       135,
@@ -275,4 +289,5 @@ export function render(
       c.fill(new Path2D("M-64 -4 Q-15 25 48 12 Q-20 36 -64 -4"));
       c.restore();
     }
+  c.restore();
 }
